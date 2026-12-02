@@ -9,6 +9,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ---
 
+### [Unreleased]
+
+#### Corrigido
+
+- **Timeouts e keepalives no pool de conexões PostgreSQL (`src/database.py`)**:
+  - Adicionados `timeout=15.0` no `ConnectionPool` e `connect_timeout=10`, `keepalives=1` (`keepalives_idle=30`, `keepalives_interval=10`, `keepalives_count=3`) e `options="-c statement_timeout=15000"` nos argumentos de conexão `psycopg` para evitar que a CLI trave indefinidamente caso o túnel SSH ou a rede fiquem em estado *half-open*.
+
+---
+
 ### [2.4.1] — 2026-11-25
 
 #### Corrigido
@@ -285,6 +294,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 All notable changes to this project will be documented here.  
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+
+---
+
+### [Unreleased]
+
+#### Fixed
+
+- **Timeouts and keepalives on PostgreSQL connection pool (`src/database.py`)**:
+  - Added `timeout=15.0` on `ConnectionPool` along with `connect_timeout=10`, `keepalives=1` (`keepalives_idle=30`, `keepalives_interval=10`, `keepalives_count=3`), and `options="-c statement_timeout=15000"` in `psycopg` connection kwargs to prevent the CLI from hanging indefinitely if the SSH tunnel or network enters a half-open state.
 
 ---
 

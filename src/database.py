@@ -22,6 +22,15 @@ pool = ConnectionPool(
     DATABASE_URL,
     min_size=1,
     max_size=5,
-    kwargs={"row_factory": dict_row},
+    timeout=15.0,
+    kwargs={
+        "row_factory": dict_row,
+        "connect_timeout": 10,
+        "keepalives": 1,
+        "keepalives_idle": 30,
+        "keepalives_interval": 10,
+        "keepalives_count": 3,
+        "options": "-c statement_timeout=15000",
+    },
     open=True,
 )
