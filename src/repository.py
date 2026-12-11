@@ -5,6 +5,7 @@ from database import DATA_PATH, pool
 PHOTO_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 
 IMOVEIS_UPDATABLE = {
+    "Quartos",
     "Tipologia",
     "Valor",
     "ValorCondominio",
