@@ -5,29 +5,51 @@ Fonte da verdade: o arquivo "Descrição.txt" na pasta apontada por
 Imoveis.CaminhoDrive ("Opções Diretas", sincronizada pelo rclone).
 
 Para cada imóvel cuja descrição difere do banco, o script:
-  1. copia o arquivo para DRIVE_DIR/imoveis/imovel_{id}/ (armazenamento);
-  2. atualiza Imoveis.Descricao no banco (só depois de a cópia dar certo).
-
-A pasta local não é gravada aqui: ela é atualizada depois, pelo
-sync_photos("download") ao iniciar a UI.
+  1. copia o arquivo para DRIVE_DIR/imoveis/imovel_{id}/ (armazenamento no Drive);
+  2. copia o arquivo para data/imoveis/imovel_{id}/ (pasta local de imóveis);
+  3. atualiza Imoveis.Descricao no banco (só depois de as cópias darem certo).
 
 Uso:
-    python scripts/sync_descricoes.py            # dry-run, não altera nada
-    python scripts/sync_descricoes.py --apply    # copia o arquivo e atualiza o banco
+    python src/sync_descricoes.py            # dry-run, não altera nada
+    python src/sync_descricoes.py --apply    # copia os arquivos e atualiza o banco
 """
 
 import argparse
 import shutil
 import sys
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import psycopg
 
-from backup import IMOVEIS_DRIVE
+from backup import IMOVEIS_DRIVE, IMOVEIS_LOCAL
 from database import pool
 from repository import get_available_properties, get_drive_path
 
 DESC_FILENAME = "Descrição.txt"
+
+
+@dataclass
+class SyncItem:
+    """Represents a non-unchanged property encountered during description sync."""
+
+    property_id: int
+    status: str  # "updated" | "missing" | "error"
+    detail: str
+    source: Path | None = None
+
+
+@dataclass
+class SyncReport:
+    """Aggregated summary of a description synchronization run."""
+
+    apply: bool
+    total_checked: int = 0
+    updated: int = 0
+    unchanged: int = 0
+    missing: int = 0
+    errors: int = 0
+    items: list[SyncItem] = field(default_factory=list)
 
 
 def find_description_file(property_id: int) -> Path | None:
@@ -38,13 +60,56 @@ def find_description_file(property_id: int) -> Path | None:
     return candidate if candidate.is_file() else None
 
 
-def sync_descriptions(apply: bool) -> None:
+def _apply_property_sync(
+    property_id: int, desc_file: Path, new_description: str
+) -> str | None:
+    """Copy Descrição.txt to Drive and local imoveis folders, then update DB.
+
+    Returns an error message string if any step fails, or None on success.
+    """
+    # Caminho completo do arquivo: se a pasta não existir no Drive, o copy2 falha
+    # com FileNotFoundError em vez de criar um arquivo "imovel_X" solto.
+    drive_dest = IMOVEIS_DRIVE / f"imovel_{property_id}" / DESC_FILENAME
+    local_dest = IMOVEIS_LOCAL / f"imovel_{property_id}" / DESC_FILENAME
+
+    # 1) Pasta de armazenamento no Drive primeiro: se falhar, o banco não é tocado.
+    try:
+        shutil.copy2(desc_file, drive_dest)
+    except FileNotFoundError:
+        return f"pasta '{drive_dest.parent}' não existe."
+    except OSError as exc:
+        return f"falha ao copiar para '{drive_dest}' ({exc})."
+
+    # 2) Pasta local (data/imoveis/imovel_{id}/Descrição.txt) para manter
+    #    paridade imediata com o Drive durante a sessão da CLI.
+    try:
+        local_dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(desc_file, local_dest)
+    except OSError as exc:
+        return f"falha ao copiar para pasta local '{local_dest}' ({exc})."
+
+    # 3) Banco por último.
+    try:
+        with pool.connection() as conn:
+            conn.execute(
+                "UPDATE Imoveis SET Descricao = %s WHERE ImovelID = %s",
+                (new_description, property_id),
+            )
+    except psycopg.Error as exc:
+        return f"arquivos copiados, mas o banco falhou ({exc})."
+
+    return None
+
+
+def sync_descriptions(apply: bool, verbose: bool = True) -> SyncReport:
+    report = SyncReport(apply=apply)
     properties = get_available_properties()
     if not properties:
-        print("Nenhum imóvel com status 'Disponível' encontrado.")
-        return
+        if verbose:
+            print("Nenhum imóvel com status 'Disponível' encontrado.")
+        return report
 
-    updated = unchanged = missing = errors = 0
+    report.total_checked = len(properties)
 
     for prop in properties:
         property_id = prop["imovelid"]
@@ -52,72 +117,68 @@ def sync_descriptions(apply: bool) -> None:
 
         desc_file = find_description_file(property_id)
         if desc_file is None:
-            print(
-                f"[FALTANDO]  Imóvel {property_id}: '{DESC_FILENAME}' não encontrado em CaminhoDrive "
-                f"(coluna vazia, pasta ausente, ou rclone ainda não sincronizou)."
+            detail = (
+                f"'{DESC_FILENAME}' não encontrado em CaminhoDrive "
+                "(coluna vazia, pasta ausente, ou rclone ainda não sincronizou)."
             )
-            missing += 1
+            if verbose:
+                print(f"[FALTANDO]  Imóvel {property_id}: {detail}")
+            report.missing += 1
+            report.items.append(SyncItem(property_id, "missing", detail))
             continue
 
         try:
             new_description = desc_file.read_text(encoding="utf-8").strip()
         except (OSError, UnicodeDecodeError) as exc:
-            print(f"[ERRO]      Imóvel {property_id}: falha ao ler '{desc_file}' ({exc}).")
-            errors += 1
+            detail = f"falha ao ler '{desc_file}' ({exc})."
+            if verbose:
+                print(f"[ERRO]      Imóvel {property_id}: {detail}")
+            report.errors += 1
+            report.items.append(SyncItem(property_id, "error", detail, desc_file))
             continue
 
         if not new_description:
-            print(f"[ERRO]      Imóvel {property_id}: '{desc_file}' está vazio.")
-            errors += 1
+            detail = f"'{desc_file}' está vazio."
+            if verbose:
+                print(f"[ERRO]      Imóvel {property_id}: {detail}")
+            report.errors += 1
+            report.items.append(SyncItem(property_id, "error", detail, desc_file))
             continue
 
         if new_description == current_description:
-            unchanged += 1
+            report.unchanged += 1
             continue
 
-        print(
-            f"[ATUALIZAR] Imóvel {property_id}: descrição muda "
-            f"({len(current_description)} -> {len(new_description)} caracteres) "
-            f"[Origem: {desc_file}]"
-        )
+        detail = f"{len(current_description)} -> {len(new_description)} caracteres"
+        if verbose:
+            print(
+                f"[ATUALIZAR] Imóvel {property_id}: descrição muda "
+                f"({detail}) [Origem: {desc_file}]"
+            )
 
         if apply:
-            # Caminho completo do arquivo: se a pasta não existir, o copy2 falha
-            # com FileNotFoundError em vez de criar um arquivo "imovel_X" solto.
-            destino = IMOVEIS_DRIVE / f"imovel_{property_id}" / DESC_FILENAME
-
-            # 1) Arquivo primeiro: se falhar, o banco não é tocado e a próxima
-            #    execução refaz o imóvel.
-            try:
-                shutil.copy2(desc_file, destino)
-            except FileNotFoundError:
-                print(f"[ERRO]      Imóvel {property_id}: pasta '{destino.parent}' não existe.")
-                errors += 1
-                continue
-            except OSError as exc:
-                print(f"[ERRO]      Imóvel {property_id}: falha ao copiar para '{destino}' ({exc}).")
-                errors += 1
+            error_msg = _apply_property_sync(property_id, desc_file, new_description)
+            if error_msg is not None:
+                if verbose:
+                    print(f"[ERRO]      Imóvel {property_id}: {error_msg}")
+                report.errors += 1
+                report.items.append(SyncItem(property_id, "error", error_msg, desc_file))
                 continue
 
-            # 2) Banco por último.
-            try:
-                with pool.connection() as conn:
-                    conn.execute(
-                        "UPDATE Imoveis SET Descricao = %s WHERE ImovelID = %s",
-                        (new_description, property_id),
-                    )
-            except psycopg.Error as exc:
-                print(f"[ERRO]      Imóvel {property_id}: arquivo copiado, mas o banco falhou ({exc}).")
-                errors += 1
-                continue
+        report.updated += 1
+        report.items.append(SyncItem(property_id, "updated", detail, desc_file))
 
-        updated += 1
+    if verbose:
+        print("\n--- Resumo ---")
+        print(
+            f"Atualizados:            {report.updated}"
+            f"{'' if apply else '  (dry-run, nada foi salvo — rode com --apply)'}"
+        )
+        print(f"Sem alteração:          {report.unchanged}")
+        print(f"Arquivo não encontrado: {report.missing}")
+        print(f"Erros:                  {report.errors}")
 
-    print("\n--- Resumo ---")
-    print(f"Atualizados:            {updated}{'' if apply else '  (dry-run, nada foi salvo — rode com --apply)'}")
-    print(f"Sem alteração:          {unchanged}")
-    print(f"Arquivo não encontrado: {missing}")
-    print(f"Erros:                  {errors}")
+    return report
 
 
 def main() -> int:
@@ -125,11 +186,14 @@ def main() -> int:
     parser.add_argument(
         "--apply",
         action="store_true",
-        help="Copia o arquivo para o Drive (imoveis) e atualiza o banco. Sem essa flag, roda em modo dry-run (só mostra o que faria).",
+        help=(
+            "Copia o arquivo para o Drive (imoveis), para a pasta local "
+            "e atualiza o banco. Sem essa flag, roda em modo dry-run."
+        ),
     )
     args = parser.parse_args()
 
-    sync_descriptions(apply=args.apply)
+    sync_descriptions(apply=args.apply, verbose=True)
     return 0
 
 

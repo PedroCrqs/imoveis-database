@@ -30,7 +30,7 @@ imoveis-database/
 │   ├── migrate_sqlite_to_pg.py  ← migração histórica de dados SQLite → Postgres
 │   ├── repository.py            ← camada de acesso a dados (queries e CRUD)
 │   ├── seed.py                  ← população inicial de bairros (Zona Sul e Zona Sudoeste)
-│   ├── sync_descricoes.py       ← sincronização de Descrição.txt do Drive para o banco
+│   ├── sync_descricoes.py       ← sincronização de Descrição.txt (Opções Diretas → Drive, local e banco)
 │   └── ui.py                    ← componentes visuais da CLI (Rich: painéis, tabelas e badges)
 ├── docker-compose.yml           ← orquestração: db (Postgres 16), imoveis-cli e bots
 ├── Dockerfile                   ← imagem da CLI Python
@@ -78,6 +78,7 @@ docker compose up -d
 | 11    | Buscar proprietário por ID       |
 | 12    | Buscar imóveis por condomínio    |
 | 13    | Atualizar nome de condomínio     |
+| 14    | Sincronizar descrições           |
 
 ### Convenções do Sistema
 
@@ -133,7 +134,7 @@ imoveis-database/
 │   ├── migrate_sqlite_to_pg.py  ← legacy SQLite → PostgreSQL migration script
 │   ├── repository.py            ← data access layer (queries and CRUD)
 │   ├── seed.py                  ← seed script for neighborhoods (South and Southwest Zones)
-│   ├── sync_descricoes.py       ← syncs Descrição.txt from Drive into database
+│   ├── sync_descricoes.py       ← syncs Descrição.txt (Opções Diretas → Drive, local folder, and database)
 │   └── ui.py                    ← Rich CLI components (panels, tables, cards, and badges)
 ├── docker-compose.yml           ← orchestration: db (Postgres 16), imoveis-cli, and bots
 ├── Dockerfile                   ← Python CLI image
@@ -181,6 +182,7 @@ docker compose up -d
 | 11     | Find owner by ID                |
 | 12     | Find properties by condominium  |
 | 13     | Update condo name               |
+| 14     | Sync descriptions               |
 
 ### System Conventions
 

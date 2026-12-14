@@ -9,6 +9,17 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ---
 
+### [2.7.0] - Unreleased
+
+#### Adicionado
+
+- **Integração de `sync_descricoes.py` ao Menu Principal (`[14] Sincronizar descrições`)**:
+  - Adicionado o handler `handle_sync_descriptions` em `src/main.py` com prévia segura (*dry-run*), tabela/resumo visual via `render_sync_report` e confirmação interativa (`confirm`) em `src/ui.py` antes de aplicar as alterações.
+  - Adicionados os dataclasses `SyncItem` e `SyncReport` em `src/sync_descricoes.py` para retorno estruturado mantendo 100% de compatibilidade com a execução standalone (`--apply`).
+  - Atualizado `src/sync_descricoes.py` para copiar `Descrição.txt` (lido de `Opções Diretas` / `CaminhoDrive`) também para a pasta local `data/imoveis/imovel_{id}/`, garantindo sincronização imediata entre Drive (`imoveis`), pasta local e coluna `Imoveis.Descricao` no PostgreSQL.
+
+---
+
 ### [2.6.0] — 2026-12-14
 
 #### Adicionado
@@ -317,6 +328,17 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 All notable changes to this project will be documented here.  
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+
+---
+
+### [2.7.0] - Unreleased
+
+#### Added
+
+- **Integration of `sync_descricoes.py` into the Main Menu (`[14] Sincronizar descrições`)**:
+  - Added `handle_sync_descriptions` in `src/main.py` with a safe dry-run preview, Rich table/summary rendering (`render_sync_report`), and interactive confirmation (`confirm`) in `src/ui.py` before applying updates.
+  - Added `SyncItem` and `SyncReport` dataclasses in `src/sync_descricoes.py` for structured reporting while preserving standalone CLI (`--apply`) compatibility.
+  - Updated `src/sync_descricoes.py` to also copy `Descrição.txt` (sourced from `Opções Diretas` / `CaminhoDrive`) into the local `data/imoveis/imovel_{id}/` folder, ensuring immediate synchronization across Drive (`imoveis`), local storage, and the `Imoveis.Descricao` PostgreSQL column.
 
 ---
 

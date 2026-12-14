@@ -31,7 +31,9 @@ from repository import (
     update_prices,
     update_status,
 )
+from sync_descricoes import sync_descriptions
 from ui import (
+    confirm,
     console,
     display_na,
     err,
@@ -46,6 +48,7 @@ from ui import (
     render_owner_card,
     render_properties_table,
     render_property_card,
+    render_sync_report,
     show_banner,
     show_menu,
 )
@@ -294,6 +297,34 @@ async def handle_update_condo_name() -> None:
     ok(f"Nome do condomínio atualizado para o condomínio {condo_id}.")
 
 
+async def handle_sync_descriptions() -> None:
+    header("Sincronizar Descrições")
+    info("Origem: Descrição.txt em 'Opções Diretas' → Drive (imoveis), pasta local e banco.")
+    with console.status("[cyan]Verificando descrições em 'Opções Diretas'...[/]", spinner="dots"):
+        preview = await asyncio.to_thread(sync_descriptions, False, False)
+
+    render_sync_report(preview)
+
+    if preview.updated == 0:
+        info("Nenhuma descrição pendente de atualização.")
+        prompt("Enter para voltar")
+        return
+
+    if not confirm("Aplicar alterações no Drive, pasta local e banco de dados?"):
+        info("Sincronização cancelada — nenhuma alteração foi salva.")
+        return
+
+    with console.status("[cyan]Aplicando descrições no Drive, pasta local e banco...[/]", spinner="dots"):
+        result = await asyncio.to_thread(sync_descriptions, True, False)
+
+    render_sync_report(result)
+    if result.errors == 0:
+        ok(f"{result.updated} descrição(ões) sincronizada(s) com sucesso.")
+    else:
+        err(f"Sincronização concluída com {result.errors} erro(s). Verifique a tabela acima.")
+    prompt("Enter para voltar")
+
+
 # ─────────────────────────────────────────────
 #  Handlers — SHOW
 # ─────────────────────────────────────────────
@@ -378,6 +409,7 @@ HANDLERS = {
     11: handle_find_owner,
     12: handle_find_property_by_condo,
     13: handle_update_condo_name,
+    14: handle_sync_descriptions,
 }
 
 # ─────────────────────────────────────────────

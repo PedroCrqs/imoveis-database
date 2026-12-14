@@ -86,6 +86,7 @@ def show_menu() -> None:
     atualizacoes.add_row("[6]", "Atualizar valores")
     atualizacoes.add_row("[7]", "Corrigir um campo")
     atualizacoes.add_row("[13]", "Atualizar nome do condomínio")
+    atualizacoes.add_row("[14]", "Sincronizar descrições")
 
     consultas = Table.grid(padding=(0, 1))
     consultas.add_column(style="bold green", no_wrap=True)
@@ -171,6 +172,12 @@ def prompt_optional_float(label: str) -> float | None:
     """Prompt the user for an optional floating-point value."""
     raw = console.input(f"  [bold cyan]›[/] {label} [dim](Enter para pular)[/]: ").strip()
     return float(raw) if raw else None
+
+
+def confirm(label: str) -> bool:
+    """Prompt the user for a yes/no confirmation (default No)."""
+    raw = console.input(f"  [bold yellow]?[/] {label} [dim][s/N][/]: ").strip().lower()
+    return raw in {"s", "sim", "y", "yes"}
 
 
 def prompt_choice(label: str, options: list[str], title: str | None = None) -> str:
@@ -288,6 +295,65 @@ def render_owner_card(owner_id: int, owner: dict[str, Any]) -> None:
             box=box.ROUNDED,
             border_style="cyan",
             padding=(1, 2),
+            expand=False,
+        )
+    )
+
+
+def render_sync_report(report: Any) -> None:
+    """Render a description synchronization report as a Rich table and summary."""
+    if report.total_checked == 0:
+        info("Nenhum imóvel com status 'Disponível' encontrado.")
+        return
+
+    mode_label = "Aplicado" if report.apply else "Prévia (dry-run)"
+
+    if report.items:
+        table = Table(
+            title=f"[bold cyan]Sincronização de Descrições — {mode_label}[/]",
+            box=box.ROUNDED,
+            header_style="bold cyan",
+            border_style="bright_black",
+            row_styles=["", "dim"],
+        )
+        table.add_column("ID", style="bold cyan", justify="right", no_wrap=True)
+        table.add_column("Status", no_wrap=True)
+        table.add_column("Detalhe", style="white")
+
+        status_labels = {
+            "updated": "[bold green]✔ Atualizado[/]" if report.apply else "[bold cyan]↻ Atualizar[/]",
+            "missing": "[bold yellow]! Faltando[/]",
+            "error": "[bold red]✖ Erro[/]",
+        }
+
+        for item in report.items:
+            table.add_row(
+                str(item.property_id),
+                status_labels.get(item.status, item.status),
+                item.detail,
+            )
+
+        console.print()
+        console.print(table)
+
+    summary = Table.grid(padding=(0, 2))
+    summary.add_column(style="bold cyan", no_wrap=True)
+    summary.add_column(style="white", justify="right")
+    updated_label = "Atualizados:" if report.apply else "Pendentes:"
+    summary.add_row("Verificados:", str(report.total_checked))
+    summary.add_row(updated_label, f"[bold green]{report.updated}[/]")
+    summary.add_row("Sem alteração:", str(report.unchanged))
+    summary.add_row("Arquivo ausente:", f"[bold yellow]{report.missing}[/]" if report.missing else "0")
+    summary.add_row("Erros:", f"[bold red]{report.errors}[/]" if report.errors else "0")
+
+    console.print()
+    console.print(
+        Panel(
+            summary,
+            title=f"[bold white]Resumo ({mode_label})[/]",
+            box=box.ROUNDED,
+            border_style="cyan" if report.errors == 0 else "yellow",
+            padding=(0, 2),
             expand=False,
         )
     )
