@@ -9,6 +9,17 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ---
 
+### [2.5.0] — 2026-12-14
+
+#### Adicionado
+
+- **Suporte à `Zona Central` e aos bairros `Centro` e `Tijuca`**:
+  - Atualizada a constraint `bairros_bairrozona_check` no PostgreSQL em produção e em `scripts/schema.sql` para incluir `'Zona Central'`.
+  - Inseridos os bairros `Centro` (`Zona Central`) e `Tijuca` (`Zona Norte`) na tabela `Bairros` em produção e em `src/seed.py`.
+  - Atualizadas as constantes `ZONES` e `ZONES_LABEL` em `src/main.py` e a cobertura geográfica no `README.md`.
+
+---
+
 ### [2.4.2] — 2026-12-02
 
 #### Corrigido
@@ -294,6 +305,17 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 All notable changes to this project will be documented here.  
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+
+---
+
+### [2.5.0] — 2026-12-14
+
+#### Added
+
+- **Support for `Zona Central` and neighborhoods `Centro` and `Tijuca`**:
+  - Updated the `bairros_bairrozona_check` constraint in production PostgreSQL and `scripts/schema.sql` to include `'Zona Central'`.
+  - Inserted `Centro` (`Zona Central`) and `Tijuca` (`Zona Norte`) into the `Bairros` table in production and `src/seed.py`.
+  - Updated `ZONES` and `ZONES_LABEL` constants in `src/main.py` and geographic coverage in `README.md`.
 
 ---
 

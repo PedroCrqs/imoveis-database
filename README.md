@@ -84,7 +84,7 @@ docker compose up -d
 - **Descrição:** arquivo `Descrição.txt` na pasta do imóvel. Suporta formatação de texto para WhatsApp (`*negrito*`, `_itálico_`). Atualizado automaticamente nas alterações de preço ou via `sync_descricoes.py`.
 - **Status do imóvel:** `Disponível` | `Vendido` | `Alugado` | `Retirado de Venda`.
 - **Tipologia:** `Apartamento` | `Casa` | `Cobertura` | `Studio` | `Garden` | `Loja`.
-- **Cobertura Geográfica:** Rio de Janeiro — Zona Sul (todos os 18 bairros oficiais: Botafogo, Catete, Copacabana, Cosme Velho, Flamengo, Gávea, Glória, Humaitá, Ipanema, Jardim Botânico, Lagoa, Laranjeiras, Leblon, Leme, Rocinha, São Conrado, Urca, Vidigal) e Zona Sudoeste/Oeste (Barra da Tijuca, Recreio dos Bandeirantes, Jacarepaguá, Freguesia, Vargem Pequena, Vargem Grande, Barra Olímpica).
+- **Cobertura Geográfica:** Rio de Janeiro — Zona Sul (todos os 18 bairros oficiais: Botafogo, Catete, Copacabana, Cosme Velho, Flamengo, Gávea, Glória, Humaitá, Ipanema, Jardim Botânico, Lagoa, Laranjeiras, Leblon, Leme, Rocinha, São Conrado, Urca, Vidigal), Zona Sudoeste/Oeste (Barra da Tijuca, Recreio dos Bandeirantes, Jacarepaguá, Freguesia, Vargem Pequena, Vargem Grande, Barra Olímpica), Zona Norte (Tijuca) e Zona Central (Centro).
 - **Sincronização:** integração com Google Drive via `rclone` (`DRIVE_DIR`), sincronizando arquivos e descrições diretamente com os diretórios de armazenamento.
 
 ### Tecnologias
@@ -184,7 +184,7 @@ docker compose up -d
 - **Description:** `Descrição.txt` inside the property folder. Supports WhatsApp formatting (`*bold*`, `_italic_`). Auto-updated when prices change or via `sync_descricoes.py`.
 - **Property Status:** `Disponível` | `Vendido` | `Alugado` | `Retirado de Venda`.
 - **Property Typology:** `Apartamento` | `Casa` | `Cobertura` | `Studio` | `Garden` | `Loja`.
-- **Geographic Coverage:** Rio de Janeiro — South Zone (all 18 official neighborhoods: Botafogo, Catete, Copacabana, Cosme Velho, Flamengo, Gávea, Glória, Humaitá, Ipanema, Jardim Botânico, Lagoa, Laranjeiras, Leblon, Leme, Rocinha, São Conrado, Urca, Vidigal) and Southwest/West Zone (Barra da Tijuca, Recreio dos Bandeirantes, Jacarepaguá, Freguesia, Vargem Pequena, Vargem Grande, Barra Olímpica).
+- **Geographic Coverage:** Rio de Janeiro — South Zone (all 18 official neighborhoods: Botafogo, Catete, Copacabana, Cosme Velho, Flamengo, Gávea, Glória, Humaitá, Ipanema, Jardim Botânico, Lagoa, Laranjeiras, Leblon, Leme, Rocinha, São Conrado, Urca, Vidigal), Southwest/West Zone (Barra da Tijuca, Recreio dos Bandeirantes, Jacarepaguá, Freguesia, Vargem Pequena, Vargem Grande, Barra Olímpica), North Zone (Tijuca), and Central Zone (Centro).
 - **Synchronization:** Google Drive integration via `rclone` (`DRIVE_DIR`), synchronizing images and descriptions directly with storage folders.
 
 ### Stack

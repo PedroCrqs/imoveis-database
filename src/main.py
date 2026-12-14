@@ -125,8 +125,8 @@ MENU = """
 #  Handlers — INSERT
 # ─────────────────────────────────────────────
 
-ZONES = ["Zona Oeste", "Zona Sudoeste", "Zona Sul", "Zona Norte"]
-ZONES_LABEL = "0: Zona Oeste, 1: Zona Sudoeste, 2: Zona Sul, 3: Zona Norte"
+ZONES = ["Zona Oeste", "Zona Sudoeste", "Zona Sul", "Zona Norte", "Zona Central"]
+ZONES_LABEL = "0: Zona Oeste, 1: Zona Sudoeste, 2: Zona Sul, 3: Zona Norte, 4: Zona Central"
 SUN_OPTS = ["Manhã", "Tarde", "Passante"]
 SUN_OPTS_LABEL = "0: Manhã, 1: Tarde, 2: Passante"
 TIPOLOGIA = ["Apartamento", "Casa", "Cobertura", "Studio", "Garden", "Loja"]

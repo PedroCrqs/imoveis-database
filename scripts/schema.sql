@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS Bairros (
     BairroID   SERIAL PRIMARY KEY,
     Nome       VARCHAR(255) NOT NULL,
     BairroZona VARCHAR(50) NOT NULL CHECK (BairroZona IN (
-        'Zona Oeste', 'Zona Sudoeste', 'Zona Sul', 'Zona Norte'
+        'Zona Oeste', 'Zona Sudoeste', 'Zona Sul', 'Zona Norte', 'Zona Central'
     ))
 );
 

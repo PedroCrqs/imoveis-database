@@ -30,6 +30,10 @@ def populate_bairros() -> None:
         ("São Conrado", "Zona Sul"),
         ("Urca", "Zona Sul"),
         ("Vidigal", "Zona Sul"),
+        # Zona Norte
+        ("Tijuca", "Zona Norte"),
+        # Zona Central
+        ("Centro", "Zona Central"),
     ]
 
     with pool.connection() as conn:
