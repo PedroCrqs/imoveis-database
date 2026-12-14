@@ -78,11 +78,11 @@ def open_folder(folder_path: Path | str) -> None:
         err(f"Caminho não encontrado: {folder_path}")
 
 
-async def run_sync(direction: str) -> None:
+async def run_sync(direction: str, subpath: str | None = None) -> None:
     """Run Drive photo sync with a terminal status spinner."""
     label = "Baixando arquivos do Google Drive..." if direction == "download" else "Sincronizando alterações com o Google Drive..."
     with console.status(f"[cyan]{label}[/]", spinner="dots"):
-        await sync_photos(direction)
+        await sync_photos(direction, subpath=subpath)
 
 
 def _enrich_properties(
@@ -202,7 +202,14 @@ async def handle_add_property() -> None:
     _patch_txt(drive_path, imovel_id)
     new_desc = (local_folder / "Descrição.txt").read_text(encoding="utf-8").strip()
     update_field(imovel_id, "Descricao", new_desc)
-    await run_sync("upload")
+
+    try:
+        await run_sync("upload", subpath=f"imovel_{imovel_id}")
+    except OSError as exc:
+        err(
+            f"Falha ao sincronizar 'imovel_{imovel_id}' com o Drive ({exc}). "
+            "A pasta local foi preservada e será sincronizada posteriormente."
+        )
 
     with console.status("[cyan]Gerando link público no Google Drive via rclone...[/]", spinner="dots"):
         public_link = await get_drive_public_link(f"Opções Diretas/{folder_name}")
@@ -286,7 +293,7 @@ async def handle_update_prices() -> None:
     update_prices(imovel_id, price, condo_fee, tax, description)
 
     # Sincroniza as alterações de preço/descrição para o Drive
-    await run_sync("upload")
+    await run_sync("upload", subpath=f"imovel_{imovel_id}")
     ok(f"Valores atualizados para o imóvel {imovel_id}.")
 
 

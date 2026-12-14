@@ -9,6 +9,18 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ---
 
+### [2.7.1] — 2026-12-14
+
+#### Corrigido
+
+- **Resiliência contra erros transientes de FUSE/rclone (`[Errno 5] Input/output error`) na sincronização com o Drive (`src/backup.py` e `src/main.py`)**:
+  - Adicionado o helper `_retry_io` com *backoff* linear em `src/backup.py` para retentar automaticamente operações de sistema de arquivos (`mkdir`, `exists`, `stat`, `copy2`) sujeitas a falhas transientes do FUSE/rclone (ex.: `403 rateLimitExceeded` mapeado para `Errno 5`).
+  - Adicionado cache de diretórios já criados (`ensured_dirs`) em `sync_folder` para eliminar chamadas redundantes de `mkdir` no mount FUSE por arquivo.
+  - Adicionado o parâmetro opcional `subpath` em `sync_photos` e `run_sync` para sincronizar apenas a pasta do imóvel afetado (`imovel_{id}`) no cadastro (`handle_add_property`) e na atualização de valores (`handle_update_prices`), evitando varrer todas as pastas em `imoveis/` a cada operação.
+  - Protegido o `run_sync("upload")` no `handle_add_property` contra `OSError` para que uma eventual falha no upload de `imoveis/` não interrompa a geração e gravação automática do `LinkPublico` via `rclone link`.
+
+---
+
 ### [2.7.0] — 2026-12-14
 
 #### Adicionado
@@ -332,6 +344,18 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 All notable changes to this project will be documented here.  
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+
+---
+
+### [2.7.1] — 2026-12-14
+
+#### Fixed
+
+- **Resilience against transient FUSE/rclone I/O errors (`[Errno 5] Input/output error`) during Drive sync (`src/backup.py` and `src/main.py`)**:
+  - Added `_retry_io` with linear backoff in `src/backup.py` to automatically retry filesystem operations (`mkdir`, `exists`, `stat`, `copy2`) on transient FUSE/rclone errors (e.g., Google Drive `403 rateLimitExceeded` surfaced as `Errno 5`).
+  - Cached ensured parent directories (`ensured_dirs`) in `sync_folder` to eliminate redundant FUSE `mkdir` calls per file.
+  - Added an optional `subpath` parameter to `sync_photos` and `run_sync` so property registration (`handle_add_property`) and price updates (`handle_update_prices`) sync only the affected `imovel_{id}` folder instead of scanning every folder under `imoveis/`.
+  - Guarded `run_sync("upload")` inside `handle_add_property` against `OSError` so a Drive upload failure in `imoveis/` no longer aborts automatic `LinkPublico` generation and persistence via `rclone link`.
 
 ---
 

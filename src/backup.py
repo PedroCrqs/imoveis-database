@@ -1,9 +1,12 @@
 import asyncio
+import errno
 import os
 import re
 import shutil
 import subprocess
+import time
 from pathlib import Path
+from typing import Callable, TypeVar
 
 from database import DATA_PATH
 
@@ -37,6 +40,38 @@ IMOVEIS_DRIVE = DRIVE_DIR / "imoveis"
 # Drive — isso é independente do motor de banco de dados.
 
 
+_T = TypeVar("_T")
+
+# Transient FUSE / rclone errors (e.g., Google Drive 403 rateLimitExceeded mapped to EIO).
+_TRANSIENT_IO_ERRNOS = frozenset(
+    {
+        errno.EIO,
+        errno.EAGAIN,
+        errno.EBUSY,
+        errno.ETIMEDOUT,
+        errno.ESTALE,
+    }
+)
+
+
+def _retry_io(
+    func: Callable[..., _T],
+    *args,
+    retries: int = 4,
+    base_delay: float = 2.0,
+    **kwargs,
+) -> _T:
+    """Retry filesystem operations on transient FUSE/rclone I/O errors with linear backoff."""
+    for attempt in range(1, retries + 1):
+        try:
+            return func(*args, **kwargs)
+        except OSError as exc:
+            if exc.errno not in _TRANSIENT_IO_ERRNOS or attempt == retries:
+                raise
+            time.sleep(base_delay * attempt)
+    raise RuntimeError("Unreachable retry state")
+
+
 def file_hash(path: Path) -> str:
     import hashlib
 
@@ -45,35 +80,46 @@ def file_hash(path: Path) -> str:
 
 def sync_folder(src: Path, dst: Path) -> None:
     """Sincroniza apenas arquivos novos ou alterados."""
-    dst.mkdir(parents=True, exist_ok=True)
+    _retry_io(dst.mkdir, parents=True, exist_ok=True)
+    ensured_dirs: set[Path] = {dst}
 
     for src_file in src.rglob("*"):
         if not src_file.is_file():
             continue
 
         dst_file = dst / src_file.relative_to(src)
-        dst_file.parent.mkdir(parents=True, exist_ok=True)
+        parent = dst_file.parent
+        if parent not in ensured_dirs:
+            _retry_io(parent.mkdir, parents=True, exist_ok=True)
+            ensured_dirs.add(parent)
 
-        if not dst_file.exists():
-            shutil.copy2(src_file, dst_file)
+        if not _retry_io(dst_file.exists):
+            _retry_io(shutil.copy2, src_file, dst_file)
             continue
 
         src_stat = src_file.stat()
-        dst_stat = dst_file.stat()
+        dst_stat = _retry_io(dst_file.stat)
 
         if (
             src_stat.st_size != dst_stat.st_size
             or src_stat.st_mtime > dst_stat.st_mtime
         ):
-            shutil.copy2(src_file, dst_file)
+            _retry_io(shutil.copy2, src_file, dst_file)
 
 
-async def sync_photos(direction: str) -> None:
-    """direction: 'upload' (local → Drive) ou 'download' (Drive → local)."""
+async def sync_photos(direction: str, subpath: str | None = None) -> None:
+    """direction: 'upload' (local → Drive) ou 'download' (Drive → local).
+
+    Quando `subpath` é informado (ex.: 'imovel_149'), sincroniza apenas essa
+    subpasta em vez de varrer todo o diretório `imoveis/`.
+    """
+    local_dir = IMOVEIS_LOCAL / subpath if subpath else IMOVEIS_LOCAL
+    drive_dir = IMOVEIS_DRIVE / subpath if subpath else IMOVEIS_DRIVE
+
     if direction == "upload":
-        await asyncio.to_thread(sync_folder, IMOVEIS_LOCAL, IMOVEIS_DRIVE)
+        await asyncio.to_thread(sync_folder, local_dir, drive_dir)
     elif direction == "download":
-        await asyncio.to_thread(sync_folder, IMOVEIS_DRIVE, IMOVEIS_LOCAL)
+        await asyncio.to_thread(sync_folder, drive_dir, local_dir)
     else:
         raise ValueError(f"Direção inválida: '{direction}'")
 
