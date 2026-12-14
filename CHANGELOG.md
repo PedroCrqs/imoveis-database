@@ -9,7 +9,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ---
 
-### [2.6.0] - Unreleased
+### [2.6.0] — 2026-12-14
 
 #### Adicionado
 
@@ -320,7 +320,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-### [2.6.0] - Unreleased
+### [2.6.0] — 2026-12-14
 
 #### Added
 
