@@ -1,19 +1,22 @@
+import asyncio
+import os
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
 from database import DATA_PATH
 
 # Diretório do Google Drive montado localmente (rclone, Drive for Desktop, etc).
 # Ajuste via variável de ambiente se o caminho variar entre ambientes.
-import os
-
 DRIVE_DIR = Path(
     os.environ.get(
         "DRIVE_DIR",
         str(Path(__file__).resolve().parent.parent.parent.parent / "majesto-drive"),
     )
 )
+
+RCLONE_REMOTE = os.environ.get("RCLONE_REMOTE", "majesto-drive").rstrip(":")
 
 IMOVEIS_LOCAL = DATA_PATH / "imoveis"
 IMOVEIS_DRIVE = DRIVE_DIR / "imoveis"
@@ -67,14 +70,48 @@ def sync_folder(src: Path, dst: Path) -> None:
 
 async def sync_photos(direction: str) -> None:
     """direction: 'upload' (local → Drive) ou 'download' (Drive → local)."""
-    import asyncio
-
     if direction == "upload":
         await asyncio.to_thread(sync_folder, IMOVEIS_LOCAL, IMOVEIS_DRIVE)
     elif direction == "download":
         await asyncio.to_thread(sync_folder, IMOVEIS_DRIVE, IMOVEIS_LOCAL)
     else:
         raise ValueError(f"Direção inválida: '{direction}'")
+
+
+async def get_drive_public_link(
+    remote_subpath: str,
+    retries: int = 5,
+    base_delay: float = 2.0,
+) -> str | None:
+    """Retrieve or create a public Google Drive link via `rclone link`.
+
+    Retries with linear backoff to tolerate VFS cache flush latency right after
+    copying a new folder into the mounted Drive directory.
+    """
+    remote_target = f"{RCLONE_REMOTE}:{remote_subpath.lstrip('/')}"
+
+    for attempt in range(1, retries + 1):
+        try:
+            result = await asyncio.to_thread(
+                subprocess.run,
+                ["rclone", "link", remote_target],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+        except (FileNotFoundError, subprocess.TimeoutExpired, OSError):
+            return None
+
+        if result.returncode == 0:
+            for line in reversed(result.stdout.splitlines()):
+                candidate = line.strip()
+                if candidate.startswith(("http://", "https://")):
+                    return candidate
+
+        if attempt < retries:
+            await asyncio.sleep(base_delay * attempt)
+
+    return None
 
 
 def update_description_prices(

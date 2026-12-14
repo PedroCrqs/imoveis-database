@@ -87,7 +87,7 @@ docker compose up -d
 - **Status do imóvel:** `Disponível` | `Vendido` | `Alugado` | `Retirado de Venda`.
 - **Tipologia:** `Apartamento` | `Casa` | `Cobertura` | `Studio` | `Garden` | `Loja`.
 - **Cobertura Geográfica:** Rio de Janeiro — Zona Sul (todos os 18 bairros oficiais: Botafogo, Catete, Copacabana, Cosme Velho, Flamengo, Gávea, Glória, Humaitá, Ipanema, Jardim Botânico, Lagoa, Laranjeiras, Leblon, Leme, Rocinha, São Conrado, Urca, Vidigal), Zona Sudoeste/Oeste (Barra da Tijuca, Recreio dos Bandeirantes, Jacarepaguá, Freguesia, Vargem Pequena, Vargem Grande, Barra Olímpica), Zona Norte (Tijuca) e Zona Central (Centro).
-- **Sincronização:** integração com Google Drive via `rclone` (`DRIVE_DIR`), sincronizando arquivos e descrições diretamente com os diretórios de armazenamento.
+- **Sincronização e Link Público:** integração com Google Drive via `rclone` (`DRIVE_DIR` e `RCLONE_REMOTE`), sincronizando arquivos/descrições e gerando automaticamente o `LinkPublico` da pasta em `Opções Diretas` via `rclone link` ao cadastrar imóveis (com fallback manual).
 
 ### Tecnologias
 
@@ -191,7 +191,7 @@ docker compose up -d
 - **Property Status:** `Disponível` | `Vendido` | `Alugado` | `Retirado de Venda`.
 - **Property Typology:** `Apartamento` | `Casa` | `Cobertura` | `Studio` | `Garden` | `Loja`.
 - **Geographic Coverage:** Rio de Janeiro — South Zone (all 18 official neighborhoods: Botafogo, Catete, Copacabana, Cosme Velho, Flamengo, Gávea, Glória, Humaitá, Ipanema, Jardim Botânico, Lagoa, Laranjeiras, Leblon, Leme, Rocinha, São Conrado, Urca, Vidigal), Southwest/West Zone (Barra da Tijuca, Recreio dos Bandeirantes, Jacarepaguá, Freguesia, Vargem Pequena, Vargem Grande, Barra Olímpica), North Zone (Tijuca), and Central Zone (Centro).
-- **Synchronization:** Google Drive integration via `rclone` (`DRIVE_DIR`), synchronizing images and descriptions directly with storage folders.
+- **Synchronization & Public Link:** Google Drive integration via `rclone` (`DRIVE_DIR` and `RCLONE_REMOTE`), synchronizing images/descriptions and automatically generating the `LinkPublico` for `Opções Diretas` folders via `rclone link` during property registration (with manual fallback).
 
 ### Stack
 

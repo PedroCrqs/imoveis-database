@@ -7,7 +7,12 @@ from pathlib import Path
 import psycopg
 
 from add_ref import _patch_txt
-from backup import DRIVE_DIR, sync_photos, update_description_prices
+from backup import (
+    DRIVE_DIR,
+    get_drive_public_link,
+    sync_photos,
+    update_description_prices,
+)
 from repository import (
     IMOVEIS_UPDATABLE,
     VALID_STATUS,
@@ -150,7 +155,6 @@ async def handle_add_property() -> None:
     sun = prompt_choice("Sol", SUN_OPTS, title="Posição do sol")
     folder_name = prompt("Nome da pasta")
     folder_path = DESKTOP_PATH / folder_name
-    public_link = prompt("Link público do Google Drive")
     desc_file = folder_path / "Descrição.txt"
     if not desc_file.is_file():
         raise FileNotFoundError(f"'Descrição.txt' não encontrado em '{folder_path}'.")
@@ -178,7 +182,7 @@ async def handle_add_property() -> None:
         address,
         description,
         str(drive_path),
-        public_link,
+        "",
     )
     ok(f"Imóvel adicionado com ID {imovel_id}.")
 
@@ -199,6 +203,19 @@ async def handle_add_property() -> None:
     new_desc = (local_folder / "Descrição.txt").read_text(encoding="utf-8").strip()
     update_field(imovel_id, "Descricao", new_desc)
     await run_sync("upload")
+
+    with console.status("[cyan]Gerando link público no Google Drive via rclone...[/]", spinner="dots"):
+        public_link = await get_drive_public_link(f"Opções Diretas/{folder_name}")
+
+    if public_link:
+        update_field(imovel_id, "LinkPublico", public_link)
+        ok(f"Link público salvo automaticamente: {public_link}")
+    else:
+        info("Não foi possível obter o link público automaticamente via rclone.")
+        manual_link = prompt("Link público do Google Drive (Enter para pular)")
+        if manual_link:
+            update_field(imovel_id, "LinkPublico", manual_link)
+            ok("Link público salvo manualmente.")
 
 
 # ─────────────────────────────────────────────

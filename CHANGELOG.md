@@ -17,6 +17,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
   - Adicionado o handler `handle_sync_descriptions` em `src/main.py` com prévia segura (*dry-run*), tabela/resumo visual via `render_sync_report` e confirmação interativa (`confirm`) em `src/ui.py` antes de aplicar as alterações.
   - Adicionados os dataclasses `SyncItem` e `SyncReport` em `src/sync_descricoes.py` para retorno estruturado mantendo 100% de compatibilidade com a execução standalone (`--apply`).
   - Atualizado `src/sync_descricoes.py` para copiar `Descrição.txt` (lido de `Opções Diretas` / `CaminhoDrive`) também para a pasta local `data/imoveis/imovel_{id}/`, garantindo sincronização imediata entre Drive (`imoveis`), pasta local e coluna `Imoveis.Descricao` no PostgreSQL.
+- **Geração automática de `LinkPublico` no cadastro de imóveis (`src/backup.py` e `src/main.py`)**:
+  - Adicionada a função `get_drive_public_link` em `src/backup.py` utilizando `rclone link` (com variável de ambiente configurável `RCLONE_REMOTE`, padrão `majesto-drive`, e retentativas com backoff linear para tolerar latência de flush do VFS/FUSE).
+  - Removida a obrigatoriedade de informar o `LinkPublico` antes da cópia da pasta no `handle_add_property`: o link é gerado e salvo automaticamente após a sincronização da pasta em `Opções Diretas`, com fallback interativo para entrada manual caso o `rclone` não consiga obtê-lo.
+  - Documentada a variável `RCLONE_REMOTE` em `.env.example` e no `README.md`.
 
 ---
 
@@ -339,6 +343,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - Added `handle_sync_descriptions` in `src/main.py` with a safe dry-run preview, Rich table/summary rendering (`render_sync_report`), and interactive confirmation (`confirm`) in `src/ui.py` before applying updates.
   - Added `SyncItem` and `SyncReport` dataclasses in `src/sync_descricoes.py` for structured reporting while preserving standalone CLI (`--apply`) compatibility.
   - Updated `src/sync_descricoes.py` to also copy `Descrição.txt` (sourced from `Opções Diretas` / `CaminhoDrive`) into the local `data/imoveis/imovel_{id}/` folder, ensuring immediate synchronization across Drive (`imoveis`), local storage, and the `Imoveis.Descricao` PostgreSQL column.
+- **Automatic `LinkPublico` generation during property registration (`src/backup.py` and `src/main.py`)**:
+  - Added `get_drive_public_link` in `src/backup.py` powered by `rclone link` (with configurable `RCLONE_REMOTE` env var, defaulting to `majesto-drive`, and linear-backoff retries to handle FUSE/VFS flush latency).
+  - Removed the manual `LinkPublico` prompt before folder copy in `handle_add_property`: the public link is now fetched and persisted automatically once the folder is copied to `Opções Diretas`, falling back gracefully to an optional manual prompt if `rclone` fails.
+  - Documented `RCLONE_REMOTE` in `.env.example` and `README.md`.
 
 ---
 
