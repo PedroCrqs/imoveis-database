@@ -9,6 +9,19 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ---
 
+### [2.8.0] — 2026-12-14
+
+#### Adicionado
+
+- **Preenchimento automático de bairro e endereço base a partir do condomínio no cadastro de imóveis (`src/repository.py` e `src/main.py`)**:
+  - Adicionada a função `get_condo` em `src/repository.py` para consultar os dados completos do condomínio (`Nome`, `Endereco` e `BairroID`) a partir do `CondominioID`.
+  - Alterada a ordem do fluxo em `handle_add_property` (`src/main.py`) para solicitar o `ID do Condomínio` logo após a tipologia:
+    - Quando informado, o `BairroID` é preenchido automaticamente, o resumo do condomínio é exibido e são solicitados apenas `Bloco` e `Apartamento` (opcionais) para compor o endereço completo a partir do endereço base cadastrado (com fallback para endereço manual caso o condomínio não tenha endereço base).
+    - Quando deixado em branco, o fluxo solicita normalmente `ID do Bairro` e `Endereço`.
+    - Caso o `ID do Condomínio` informado não exista, um `LookupError` é disparado imediatamente antes dos demais campos.
+
+---
+
 ### [2.7.1] — 2026-12-14
 
 #### Corrigido
@@ -344,6 +357,19 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 All notable changes to this project will be documented here.  
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+
+---
+
+### [2.8.0] — 2026-12-14
+
+#### Added
+
+- **Automatic neighborhood and base address population from condo during property registration (`src/repository.py` and `src/main.py`)**:
+  - Added `get_condo` in `src/repository.py` to fetch full condo metadata (`Nome`, `Endereco`, and `BairroID`) by `CondominioID`.
+  - Updated `handle_add_property` (`src/main.py`) to prompt for `ID do Condomínio` right after property type:
+    - When provided, `BairroID` is automatically populated, a condo summary is displayed, and only optional `Bloco` and `Apartamento` fields are requested to compose the full address from the condo's base address (falling back to manual address entry if the condo has no base address).
+    - When left blank, the flow proceeds normally by prompting for `ID do Bairro` and `Endereço`.
+    - When a non-existent condo ID is entered, a `LookupError` is raised immediately before asking for the remaining fields.
 
 ---
 

@@ -22,6 +22,7 @@ from repository import (
     add_property,
     add_seller,
     get_available_properties,
+    get_condo,
     get_condo_name,
     get_drive_path,
     get_folder_path,
@@ -139,13 +140,86 @@ def handle_add_condo() -> None:
     ok(f"Condomínio '{name}' adicionado com ID {row_id}.")
 
 
+BLOCK_PREFIXES = ("bloco", "bl.", "bl ")
+APARTMENT_PREFIXES = (
+    "apto",
+    "apt.",
+    "apt ",
+    "apartamento",
+    "casa",
+    "cobertura",
+    "loja",
+    "sala",
+    "unidade",
+    "lote",
+)
+
+
+def _format_address_part(
+    value: str,
+    default_prefix: str,
+    known_prefixes: tuple[str, ...],
+) -> str:
+    """Prefix a block/unit complement unless the user already supplied a label."""
+    cleaned = value.strip()
+    if not cleaned:
+        return ""
+    lowered = cleaned.lower()
+    if any(lowered.startswith(prefix) for prefix in known_prefixes):
+        return cleaned
+    return f"{default_prefix} {cleaned}"
+
+
+def _build_condo_address(base_address: str, block: str, apartment: str) -> str:
+    """Combine a condo base address with optional block and apartment complements."""
+    base = base_address.strip()
+    parts = [
+        _format_address_part(block, "Bloco", BLOCK_PREFIXES),
+        _format_address_part(apartment, "Apto", APARTMENT_PREFIXES),
+    ]
+    complement = ", ".join(part for part in parts if part)
+    if not complement:
+        return base
+    return f"{base} - {complement}"
+
+
+def _resolve_property_location(condo_id: int | None) -> tuple[int, str]:
+    """Resolve neighborhood ID and full address from an optional condo ID."""
+    if condo_id is None:
+        neighborhood_id = prompt_int("ID do Bairro")
+        address = prompt("Endereço")
+        return neighborhood_id, address
+
+    condo = get_condo(condo_id)
+    if condo is None:
+        raise LookupError(f"Nenhum condomínio encontrado com o ID {condo_id}.")
+
+    neighborhood_id = condo["bairroid"]
+    neighborhood_name = display_na(get_neighborhood_name(neighborhood_id))
+    condo_address = (condo.get("endereco") or "").strip()
+
+    summary = f"Condomínio: {condo['nome']} | Bairro: {neighborhood_name} (ID {neighborhood_id})"
+    if condo_address:
+        summary += f" | Endereço base: {condo_address}"
+    info(summary)
+
+    if not condo_address:
+        info("Condomínio sem endereço base cadastrado.")
+        return neighborhood_id, prompt("Endereço")
+
+    block = prompt("Bloco (Enter para pular)")
+    apartment = prompt("Apartamento (Enter para pular)")
+    address = _build_condo_address(condo_address, block, apartment)
+    info(f"Endereço completo: {address}")
+    return neighborhood_id, address
+
+
 async def handle_add_property() -> None:
     header("Adicionar Imóvel")
     tipologia = prompt_choice("Tipo", TIPOLOGIA, title="Tipologias")
-    address = prompt("Endereço")
-    owner_id = prompt_int("ID do Proprietário")
-    neighborhood_id = prompt_int("ID do Bairro")
     condo_id = parse_optional_int(prompt("ID do Condomínio (Enter para pular)"))
+    neighborhood_id, address = _resolve_property_location(condo_id)
+    owner_id = prompt_int("ID do Proprietário")
     rooms = prompt_int("Quantidade de quartos")
     park = prompt_int("Vagas de garagem")
     price = prompt_float("Valor de venda (R$)")

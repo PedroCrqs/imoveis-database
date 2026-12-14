@@ -257,6 +257,13 @@ def get_owner(owner_id: int) -> dict | None:
         ).fetchone()
 
 
+def get_condo(condo_id: int) -> dict | None:
+    with pool.connection() as conn:
+        return conn.execute(
+            "SELECT * FROM Condominios WHERE CondominioID = %s", (condo_id,)
+        ).fetchone()
+
+
 def get_condo_name(condo_id: int | None) -> str | None:
     if condo_id is None:
         return None
