@@ -6,7 +6,7 @@ from pathlib import Path
 
 import psycopg
 
-from add_ref import _inject_ref, _patch_txt
+from add_ref import _patch_txt
 from backup import DRIVE_DIR, sync_photos, update_description_prices
 from repository import (
     IMOVEIS_UPDATABLE,
@@ -31,6 +31,24 @@ from repository import (
     update_prices,
     update_status,
 )
+from ui import (
+    console,
+    display_na,
+    err,
+    header,
+    info,
+    ok,
+    prompt,
+    prompt_choice,
+    prompt_float,
+    prompt_int,
+    prompt_optional_float,
+    render_owner_card,
+    render_properties_table,
+    render_property_card,
+    show_banner,
+    show_menu,
+)
 
 OP_DIR_PATH = DRIVE_DIR / "Opções Diretas"
 DESKTOP_PATH = Path("/home/pedrocrqs/Desktop")
@@ -39,53 +57,9 @@ DESKTOP_PATH = Path("/home/pedrocrqs/Desktop")
 #  Helpers
 # ─────────────────────────────────────────────
 
-DIV = "─" * 42
-
-
-def header(title: str) -> None:
-    print(f"\n{DIV}")
-    print(f"  {title}")
-    print(DIV)
-
-
-def ok(msg: str) -> None:
-    print(f"\n  [OK] {msg}")
-
-
-def err(msg: str) -> None:
-    print(f"\n  [!]  {msg}")
-
-
-def prompt(label: str) -> str:
-    response = input(f"  > {label}: ").strip()
-    print(DIV)
-    return response
-
-
-def prompt_int(label: str) -> int:
-    response = int(input(f"  > {label}: ").strip())
-    print(DIV)
-    return response
-
-
-def prompt_float(label: str) -> float:
-    response = float(input(f"  > {label}: ").strip())
-    print(DIV)
-    return response
-
-
-def prompt_optional_float(label: str) -> float | None:
-    raw = input(f"  > {label} (Enter para pular): ").strip()
-    print(DIV)
-    return float(raw) if raw else None
-
 
 def parse_optional_int(raw: str) -> int | None:
     return int(raw) if raw else None
-
-
-def display_na(raw) -> str:
-    return raw if raw else "N/A"
 
 
 def open_folder(folder_path: Path | str) -> None:
@@ -96,49 +70,44 @@ def open_folder(folder_path: Path | str) -> None:
         err(f"Caminho não encontrado: {folder_path}")
 
 
-# ─────────────────────────────────────────────
-#  Menu
-# ─────────────────────────────────────────────
+async def run_sync(direction: str) -> None:
+    """Run Drive photo sync with a terminal status spinner."""
+    label = "Baixando arquivos do Google Drive..." if direction == "download" else "Sincronizando alterações com o Google Drive..."
+    with console.status(f"[cyan]{label}[/]", spinner="dots"):
+        await sync_photos(direction)
 
-MENU = """
-{DIV}
-      IMOVEIS DATABASE  —  Menu Principal
-{DIV}
-  [1] Adicionar bairro
-  [2] Adicionar proprietário
-  [3] Adicionar condomínio
-  [4] Adicionar imóvel
-  [5] Atualizar status do imóvel
-  [6] Atualizar valores
-  [7] Corrigir um campo
-  [8] Buscar imóvel
-  [9] Buscar imóvel por bairro
-  [10] Exibir imóveis disponíveis
-  [11] Exibir proprietário por ID
-  [12] Buscar imóvel por condomínio
-  [13] Atualizar nome do condomínio
-{DIV}
-  [0] Sair
-{DIV}""".format(DIV=DIV)
+
+def _enrich_properties(
+    prop_list: list[dict],
+    fixed_condo: str | None = None,
+    fixed_neighborhood: str | None = None,
+) -> list[dict]:
+    """Attach condo and neighborhood names to property rows for table rendering."""
+    enriched = []
+    for prop in prop_list:
+        condo_name = fixed_condo if fixed_condo is not None else display_na(get_condo_name(prop["condominioid"]))
+        neighborhood_name = (
+            fixed_neighborhood
+            if fixed_neighborhood is not None
+            else display_na(get_neighborhood_name(prop["bairroid"]))
+        )
+        enriched.append({**prop, "condo_name": condo_name, "neighborhood_name": neighborhood_name})
+    return enriched
+
 
 # ─────────────────────────────────────────────
 #  Handlers — INSERT
 # ─────────────────────────────────────────────
 
 ZONES = ["Zona Oeste", "Zona Sudoeste", "Zona Sul", "Zona Norte", "Zona Central"]
-ZONES_LABEL = "0: Zona Oeste, 1: Zona Sudoeste, 2: Zona Sul, 3: Zona Norte, 4: Zona Central"
 SUN_OPTS = ["Manhã", "Tarde", "Passante"]
-SUN_OPTS_LABEL = "0: Manhã, 1: Tarde, 2: Passante"
 TIPOLOGIA = ["Apartamento", "Casa", "Cobertura", "Studio", "Garden", "Loja"]
-TIPOLOGIA_LABEL = "0: Apartamento, 1: Casa, 2: Cobertura, 3: Studio, 4: Garden, 5: Loja"
-VALID_STATUS_LABEL = "0: Disponível | 1: Vendido | 2: Alugado | 3: Retirado de Venda"
 
 
 def handle_add_neighborhood() -> None:
     header("Adicionar Bairro")
-    print(f"  Zonas: {ZONES_LABEL}")
     name = prompt("Nome")
-    zone = ZONES[prompt_int("Zona")]
+    zone = prompt_choice("Zona", ZONES, title="Zonas disponíveis")
     row_id = add_neighborhood(name, zone)
     ok(f"Bairro '{name}' adicionado com ID {row_id}.")
 
@@ -164,8 +133,7 @@ def handle_add_condo() -> None:
 
 async def handle_add_property() -> None:
     header("Adicionar Imóvel")
-    print(f"  Tipologias: {TIPOLOGIA_LABEL}")
-    tipologia = TIPOLOGIA[prompt_int("Tipo")]
+    tipologia = prompt_choice("Tipo", TIPOLOGIA, title="Tipologias")
     address = prompt("Endereço")
     owner_id = prompt_int("ID do Proprietário")
     neighborhood_id = prompt_int("ID do Bairro")
@@ -176,8 +144,7 @@ async def handle_add_property() -> None:
     condo_fee = prompt_float("Condomínio (R$)")
     tax = prompt_float("IPTU (R$)")
     size = prompt_int("Metragem (m²)")
-    print(f"\n  Posição do sol: {SUN_OPTS_LABEL}")
-    sun = SUN_OPTS[prompt_int("Sol")]
+    sun = prompt_choice("Sol", SUN_OPTS, title="Posição do sol")
     folder_name = prompt("Nome da pasta")
     folder_path = DESKTOP_PATH / folder_name
     public_link = prompt("Link público do Google Drive")
@@ -228,7 +195,7 @@ async def handle_add_property() -> None:
     _patch_txt(drive_path, imovel_id)
     new_desc = (local_folder / "Descrição.txt").read_text(encoding="utf-8").strip()
     update_field(imovel_id, "Descricao", new_desc)
-    await sync_photos("upload")
+    await run_sync("upload")
 
 
 # ─────────────────────────────────────────────
@@ -244,8 +211,7 @@ async def handle_update_status() -> None:
         err("Imóvel não encontrado.")
         return
 
-    print(f"  Opções de status: {VALID_STATUS_LABEL}")
-    status = VALID_STATUS[prompt_int("Novo status")]
+    status = prompt_choice("Novo status", VALID_STATUS, title="Opções de status")
     update_status(property_id, status)
 
     drive_path = get_drive_path(property_id)
@@ -272,13 +238,13 @@ async def handle_update_status() -> None:
                 )
                 ok(f"Pasta do Drive '{folder_name}' restaurada em 'Opções Diretas'.")
 
-    await sync_photos("upload")
+    await run_sync("upload")
     ok(f"Imóvel {property_id} marcado como '{status}'.")
 
 
 async def handle_update_prices() -> None:
     header("Atualizar Valores")
-    print("  Deixe em branco para manter o valor atual.")
+    info("Deixe em branco para manter o valor atual.")
     imovel_id = prompt_int("ID do Imóvel")
     price = prompt_optional_float("Novo valor de venda (R$)")
     condo_fee = prompt_optional_float("Novo condomínio (R$)")
@@ -300,20 +266,20 @@ async def handle_update_prices() -> None:
     update_prices(imovel_id, price, condo_fee, tax, description)
 
     # Sincroniza as alterações de preço/descrição para o Drive
-    await sync_photos("upload")
+    await run_sync("upload")
     ok(f"Valores atualizados para o imóvel {imovel_id}.")
 
 
 async def handle_update_field() -> None:
     header("Corrigir um Campo")
-    print(f"  Campos atualizáveis: {', '.join(sorted(IMOVEIS_UPDATABLE))}")
+    info(f"Campos atualizáveis: {', '.join(sorted(IMOVEIS_UPDATABLE))}")
     imovel_id = prompt_int("ID do Imóvel")
     field = prompt("Nome do campo")
     value = prompt("Novo valor")
     update_field(imovel_id, field, value)
 
     # Sincroniza correções de campos para o Drive
-    await sync_photos("upload")
+    await run_sync("upload")
     ok(f"Campo '{field}' atualizado para o imóvel {imovel_id}.")
 
 
@@ -324,7 +290,7 @@ async def handle_update_condo_name() -> None:
     update_condo_name(condo_id, name)
 
     # Sincroniza alterações estruturais para o Drive
-    await sync_photos("upload")
+    await run_sync("upload")
     ok(f"Nome do condomínio atualizado para o condomínio {condo_id}.")
 
 
@@ -342,30 +308,13 @@ def handle_find_property() -> None:
         err("Imóvel não encontrado.")
         return
 
-    tipology = prop["tipologia"]
-    rooms = prop["quartos"]
-    metragem = prop["metragem"]
-    value = prop["valor"]
     owner = get_owner(prop["proprietarioid"])
     condo_name = display_na(get_condo_name(prop["condominioid"]))
     neighborhood_name = display_na(get_neighborhood_name(prop["bairroid"]))
-    status = prop["imovelstatus"]
     local_folder = get_folder_path(property_id)
     public = display_na(get_public_link(property_id))
 
-    print(f"""
-{DIV}
-  {condo_name} | {neighborhood_name}
-{DIV}
-  Tipo: {tipology}        Metragem: {metragem}m²
-  Quartos: {rooms}        Status: {status}
-  Valor: R$ {value}
-{DIV}
-  Proprietário: {owner["nome"]}
-  Telefone: {owner["telefone"]}
-{DIV}
-  Link público: {public}
-{DIV}""")
+    render_property_card(prop, owner, condo_name, neighborhood_name, public)
 
     response = prompt("Enter para voltar / 0 para abrir pasta local")
     if response == "0" and local_folder:
@@ -377,38 +326,26 @@ def handle_find_property_by_neighborhood() -> None:
     neighborhood_id = prompt_int("ID do Bairro")
     neighborhood_name = display_na(get_neighborhood_name(neighborhood_id))
     prop_list = get_property_by_neighborhood(neighborhood_id)
-    for prop in prop_list:
-        condo_name = display_na(get_condo_name(prop["condominioid"]))
-        print(
-            f"  ID:{prop['imovelid']} | {condo_name} | {neighborhood_name} | {prop['tipologia']} | R$ {prop['valor']} | {prop['quartos']}qts\n{DIV}"
-        )
+    rows = _enrich_properties(prop_list, fixed_neighborhood=neighborhood_name)
+    render_properties_table(f"Imóveis em {neighborhood_name}", rows)
     prompt("Enter para voltar")
 
 
 def handle_find_property_by_condo() -> None:
     header("Buscar Imóvel por Condomínio")
     condo_id = prompt_int("ID do Condomínio")
-    prop_list = get_property_by_condo(condo_id)
     condo_name = display_na(get_condo_name(condo_id))
-    for prop in prop_list:
-        neighborhood_name = display_na(get_neighborhood_name(prop["bairroid"]))
-        print(
-            f"  ID:{prop['imovelid']} | {condo_name} | {neighborhood_name} | {prop['tipologia']} | R$ {prop['valor']} | {prop['quartos']}qts\n{DIV}"
-        )
+    prop_list = get_property_by_condo(condo_id)
+    rows = _enrich_properties(prop_list, fixed_condo=condo_name)
+    render_properties_table(f"Imóveis em {condo_name}", rows)
     prompt("Enter para voltar")
 
 
 def handle_show_available_properties() -> None:
     header("Imóveis Disponíveis")
     prop_list = get_available_properties()
-    if not prop_list:
-        print("  Nenhum imóvel disponível.")
-    for prop in prop_list:
-        condo_name = display_na(get_condo_name(prop["condominioid"]))
-        neighborhood_name = display_na(get_neighborhood_name(prop["bairroid"]))
-        print(
-            f"  ID:{prop['imovelid']} | {condo_name} | {neighborhood_name} | {prop['tipologia']} | R$ {prop['valor']} | {prop['quartos']}qts\n{DIV}"
-        )
+    rows = _enrich_properties(prop_list)
+    render_properties_table("Imóveis Disponíveis", rows)
     prompt("Enter para voltar")
 
 
@@ -419,12 +356,7 @@ def handle_find_owner() -> None:
     if owner is None:
         err("Proprietário não encontrado.")
         return
-    print(f"""
-{DIV}
-  ID:{owner_id} | {owner["nome"]}
-  Telefone: {owner["telefone"]}
-  E-mail: {display_na(owner["email"])}
-{DIV}""")
+    render_owner_card(owner_id, owner)
     prompt("Enter para voltar")
 
 
@@ -454,10 +386,10 @@ HANDLERS = {
 
 
 async def main() -> None:
-    print('Sincronizando banco de dados...')
-    await sync_photos("download")
+    show_banner()
+    await run_sync("download")
     while True:
-        print(MENU)
+        show_menu()
         try:
             choice = prompt_int("Selecione uma opção")
         except ValueError:
@@ -465,7 +397,7 @@ async def main() -> None:
             continue
 
         if choice == 0:
-            print(f"\n{DIV}\n  Até logo.\n{DIV}\n")
+            console.print("\n  [bold cyan]Até logo![/]\n")
             break
 
         handler = HANDLERS.get(choice)

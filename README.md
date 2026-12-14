@@ -30,7 +30,8 @@ imoveis-database/
 │   ├── migrate_sqlite_to_pg.py  ← migração histórica de dados SQLite → Postgres
 │   ├── repository.py            ← camada de acesso a dados (queries e CRUD)
 │   ├── seed.py                  ← população inicial de bairros (Zona Sul e Zona Sudoeste)
-│   └── sync_descricoes.py       ← sincronização de Descrição.txt do Drive para o banco
+│   ├── sync_descricoes.py       ← sincronização de Descrição.txt do Drive para o banco
+│   └── ui.py                    ← componentes visuais da CLI (Rich: painéis, tabelas e badges)
 ├── docker-compose.yml           ← orquestração: db (Postgres 16), imoveis-cli e bots
 ├── Dockerfile                   ← imagem da CLI Python
 └── requirements.txt
@@ -93,6 +94,7 @@ docker compose up -d
 - PostgreSQL 16
 - Docker & Docker Compose
 - `psycopg` (v3) & `psycopg_pool` (Connection Pooling)
+- `rich` (interface TUI: painéis, tabelas, badges de status e spinners)
 - `pathlib`, `asyncio`, `webbrowser`, `hashlib`
 
 ### Diferenciais Técnicos
@@ -101,6 +103,7 @@ docker compose up -d
 - **Connection Pool Robusto:** Gerenciamento de conexões com `ConnectionPool` do psycopg3 compartilhado entre processos e handlers.
 - **Performance e Integridade:** Índices em chaves de busca (`BairroID`, `ImovelStatus`, auditoria e filas de despacho) e constraints de validação (`CHECK`, `FOREIGN KEY`).
 - **Arquitetura Isolada:** Serviços orquestrados em rede interna Docker bridge (`imoveis-net`), executados com usuário não-root (UID 1000).
+- **Interface CLI Rica:** Menu principal agrupado por categorias, tabelas formatadas, cartões detalhados de imóveis/proprietários, formatação monetária em Real (`R$`) e spinners de progresso durante a sincronização com o Google Drive.
 
 ---
 
@@ -130,7 +133,8 @@ imoveis-database/
 │   ├── migrate_sqlite_to_pg.py  ← legacy SQLite → PostgreSQL migration script
 │   ├── repository.py            ← data access layer (queries and CRUD)
 │   ├── seed.py                  ← seed script for neighborhoods (South and Southwest Zones)
-│   └── sync_descricoes.py       ← syncs Descrição.txt from Drive into database
+│   ├── sync_descricoes.py       ← syncs Descrição.txt from Drive into database
+│   └── ui.py                    ← Rich CLI components (panels, tables, cards, and badges)
 ├── docker-compose.yml           ← orchestration: db (Postgres 16), imoveis-cli, and bots
 ├── Dockerfile                   ← Python CLI image
 └── requirements.txt
@@ -193,6 +197,7 @@ docker compose up -d
 - PostgreSQL 16
 - Docker & Docker Compose
 - `psycopg` (v3) & `psycopg_pool` (Connection Pooling)
+- `rich` (TUI interface: panels, tables, status badges, and spinners)
 - `pathlib`, `asyncio`, `webbrowser`, `hashlib`
 
 ### Key Features
@@ -201,3 +206,4 @@ docker compose up -d
 - **Robust Connection Pool:** Process-wide connection pool via `psycopg_pool.ConnectionPool`.
 - **Performance & Data Integrity:** Dedicated indexes on search columns (`BairroID`, `ImovelStatus`, auditing and dispatch queues) and strict constraints (`CHECK`, `FOREIGN KEY`).
 - **Containerized Architecture:** Services connected via internal Docker bridge network (`imoveis-net`), executed as non-root user (UID 1000).
+- **Rich Interactive CLI:** Category-grouped main menu, formatted property tables, detailed property/owner cards, Brazilian Real (`R$`) currency formatting, and live progress spinners during Google Drive sync.

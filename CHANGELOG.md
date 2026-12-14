@@ -9,6 +9,18 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ---
 
+### [2.6.0] - Unreleased
+
+#### Adicionado
+
+- **Nova interface visual da CLI com `rich` (`src/ui.py` e `src/main.py`)**:
+  - Criado o módulo `src/ui.py` com tema customizado, banner inicial, menu principal agrupado em painéis por categoria (`Cadastros`, `Atualizações` e `Consultas`) e seletores indexados com validação de intervalo (`prompt_choice`).
+  - Adicionados cartões detalhados em painéis (`render_property_card`, `render_owner_card`), tabelas formatadas para listagens de imóveis (`render_properties_table`), badges coloridos por status (`status_badge`), formatação monetária em Real (`format_brl`) e spinners de progresso durante a sincronização com o Google Drive (`run_sync`).
+  - Extraído o helper `_enrich_properties` em `src/main.py` para eliminar duplicação nas consultas por bairro, condomínio e imóveis disponíveis.
+  - Adicionada dependência `rich==15.0.0` em `requirements.txt` e atualizada a documentação no `README.md`.
+
+---
+
 ### [2.5.0] — 2026-12-14
 
 #### Adicionado
@@ -305,6 +317,18 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 All notable changes to this project will be documented here.  
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+
+---
+
+### [2.6.0] - Unreleased
+
+#### Added
+
+- **Rich visual CLI overhaul (`src/ui.py` and `src/main.py`)**:
+  - Created `src/ui.py` with a custom theme, startup banner, category-grouped main menu panels (`Cadastros`, `Atualizações`, and `Consultas`), and bounds-validated indexed option selectors (`prompt_choice`).
+  - Added detailed property and owner cards (`render_property_card`, `render_owner_card`), formatted property listing tables (`render_properties_table`), color-coded status badges (`status_badge`), Brazilian Real currency formatting (`format_brl`), and live progress spinners during Google Drive synchronization (`run_sync`).
+  - Extracted `_enrich_properties` helper in `src/main.py` to eliminate duplication across neighborhood, condominium, and available property queries.
+  - Added `rich==15.0.0` to `requirements.txt` and updated `README.md`.
 
 ---
 
