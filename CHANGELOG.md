@@ -9,6 +9,19 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ---
 
+### [2.8.1] — 2026-12-15
+
+#### Corrigido
+
+- **Composição de endereço para casas de condomínio (`src/main.py`)**:
+  - Atualizadas `_resolve_property_location` e `_build_condo_address` (além da chamada em `handle_add_property`) para considerar a `tipologia` do imóvel no preenchimento automático de endereço de condomínio.
+  - Quando a tipologia for `"Casa"`, o fluxo não solicita `Bloco` e pede apenas `Número da casa ou endereço interno (Enter para pular)`.
+  - Adicionado o helper `_format_house_complement` com `HOUSE_PREFIXES` para prefixar `"Casa "` em números simples (ex.: `15` → `Casa 15`) e preservar intactos endereços internos de rua/quadra/lote (ex.: `Rua das Acácias, 120` ou `Lote 12`).
+- **Testes automatizados (`tests/test_condo_address.py`)**:
+  - Adicionada suíte de testes unitários cobrindo composição de endereço para apartamentos e casas de condomínio (números simples, alfanuméricos, prefixos explícitos e ruas internas).
+
+---
+
 ### [2.8.0] — 2026-12-14
 
 #### Adicionado
@@ -362,6 +375,19 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 All notable changes to this project will be documented here.  
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+
+---
+
+### [2.8.1] — 2026-12-15
+
+#### Fixed
+
+- **Condominium house address composition (`src/main.py`)**:
+  - Updated `_resolve_property_location` and `_build_condo_address` (along with the call site in `handle_add_property`) to account for the property `tipologia` during automatic condominium address resolution.
+  - When `tipologia` is `"Casa"`, the CLI skips the `Bloco` prompt and requests only `Número da casa ou endereço interno (Enter para pular)`.
+  - Added `_format_house_complement` with `HOUSE_PREFIXES` so plain house numbers are prefixed with `"Casa "` (e.g., `15` → `Casa 15`) while internal street, block/lot, or explicit unit addresses (e.g., `Rua das Acácias, 120` or `Lote 12`) are preserved verbatim.
+- **Automated tests (`tests/test_condo_address.py`)**:
+  - Added unit tests covering address composition for both apartments and condominium houses (plain/alphanumeric numbers, explicit prefixes, and internal street addresses).
 
 ---
 

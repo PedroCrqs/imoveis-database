@@ -153,6 +153,42 @@ APARTMENT_PREFIXES = (
     "unidade",
     "lote",
 )
+HOUSE_PREFIXES = (
+    "casa",
+    "lote",
+    "lt.",
+    "lt ",
+    "unidade",
+    "quadra",
+    "qd.",
+    "qd ",
+    "rua",
+    "r.",
+    "r ",
+    "avenida",
+    "av.",
+    "av ",
+    "alameda",
+    "al.",
+    "al ",
+    "travessa",
+    "tv.",
+    "tv ",
+    "estrada",
+    "est.",
+    "est ",
+    "praça",
+    "praca",
+    "pç.",
+    "largo",
+    "via",
+    "caminho",
+    "beco",
+    "servidão",
+    "servidao",
+    "rodovia",
+    "rod.",
+)
 
 
 def _format_address_part(
@@ -170,9 +206,31 @@ def _format_address_part(
     return f"{default_prefix} {cleaned}"
 
 
-def _build_condo_address(base_address: str, block: str, apartment: str) -> str:
-    """Combine a condo base address with optional block and apartment complements."""
+def _format_house_complement(value: str) -> str:
+    """Format a condo house number or internal street address without adding 'Casa' to streets."""
+    cleaned = value.strip()
+    if not cleaned:
+        return ""
+    lowered = cleaned.lower()
+    if any(lowered.startswith(prefix) for prefix in HOUSE_PREFIXES):
+        return cleaned
+    if "," in cleaned and not cleaned[0].isdigit():
+        return cleaned
+    return f"Casa {cleaned}"
+
+
+def _build_condo_address(
+    base_address: str,
+    block: str = "",
+    apartment: str = "",
+    tipologia: str = "Apartamento",
+) -> str:
+    """Combine a condo base address with optional block/unit or house complements."""
     base = base_address.strip()
+    if tipologia == "Casa":
+        complement = _format_house_complement(apartment)
+        return f"{base} - {complement}" if complement else base
+
     parts = [
         _format_address_part(block, "Bloco", BLOCK_PREFIXES),
         _format_address_part(apartment, "Apto", APARTMENT_PREFIXES),
@@ -183,7 +241,10 @@ def _build_condo_address(base_address: str, block: str, apartment: str) -> str:
     return f"{base} - {complement}"
 
 
-def _resolve_property_location(condo_id: int | None) -> tuple[int, str]:
+def _resolve_property_location(
+    condo_id: int | None,
+    tipologia: str = "Apartamento",
+) -> tuple[int, str]:
     """Resolve neighborhood ID and full address from an optional condo ID."""
     if condo_id is None:
         neighborhood_id = prompt_int("ID do Bairro")
@@ -207,9 +268,18 @@ def _resolve_property_location(condo_id: int | None) -> tuple[int, str]:
         info("Condomínio sem endereço base cadastrado.")
         return neighborhood_id, prompt("Endereço")
 
-    block = prompt("Bloco (Enter para pular)")
-    apartment = prompt("Apartamento (Enter para pular)")
-    address = _build_condo_address(condo_address, block, apartment)
+    if tipologia == "Casa":
+        house_complement = prompt("Número da casa ou endereço interno (Enter para pular)")
+        address = _build_condo_address(
+            condo_address,
+            apartment=house_complement,
+            tipologia=tipologia,
+        )
+    else:
+        block = prompt("Bloco (Enter para pular)")
+        apartment = prompt("Apartamento (Enter para pular)")
+        address = _build_condo_address(condo_address, block, apartment, tipologia=tipologia)
+
     info(f"Endereço completo: {address}")
     return neighborhood_id, address
 
@@ -218,7 +288,7 @@ async def handle_add_property() -> None:
     header("Adicionar Imóvel")
     tipologia = prompt_choice("Tipo", TIPOLOGIA, title="Tipologias")
     condo_id = parse_optional_int(prompt("ID do Condomínio (Enter para pular)"))
-    neighborhood_id, address = _resolve_property_location(condo_id)
+    neighborhood_id, address = _resolve_property_location(condo_id, tipologia)
     owner_id = prompt_int("ID do Proprietário")
     rooms = prompt_int("Quantidade de quartos")
     park = prompt_int("Vagas de garagem")
