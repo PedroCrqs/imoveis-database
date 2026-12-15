@@ -139,6 +139,14 @@ O repositório atualmente **não possui uma suíte de testes unitários automati
 
 ---
 
+### Licença
+
+Copyright (c) 2024-2026 Pedro Cerqueira ([PedroCrqs](https://github.com/PedroCrqs)). Todos os direitos reservados (*All Rights Reserved*).
+
+Este repositório é público exclusivamente para fins de portfólio e avaliação técnica. Nenhuma licença é concedida para copiar, modificar, redistribuir ou utilizar este software sem autorização prévia por escrito. Consulte o arquivo [LICENSE](LICENSE) para mais detalhes.
+
+---
+
 ## 🇺🇸 English
 
 ### Overview
@@ -269,3 +277,11 @@ This repository does **not currently contain a committed automated test suite**.
 | **Phase 2 — Drive Lifecycle & Bot Integration** | `v1.3.0` – `v1.6.0` | Bidirectional Google Drive sync (`Opções Diretas`), reversible archiving, regex price patching, `_Ref: {id}_` injection, `stat`-based photo sync, and `wpp-scheduler` tables. |
 | **Phase 3 — PostgreSQL 16 & Ecosystem Backbone** | `v2.0.0` – `v2.2.0` | Full rewrite to PostgreSQL 16 + `psycopg3`, atomic SQLite→PG migrator, unified Docker Compose stack, `sentinel_bot` tables (`raw_messages`/`opportunities`), and `sync_descricoes.py`. |
 | **Phase 4 — Hardening, Rio Expansion & Rich TUI** | `v2.3.0` – `v2.7.0` | Full Zona Sul, Tijuca, and Centro (`Zona Central`) expansion, `Garden`/`Loja` typologies, TCP keepalive/`statement_timeout` hardening, Rich TUI overhaul, and automated `LinkPublico` via `rclone link`. |
+
+---
+
+### License
+
+Copyright (c) 2024-2026 Pedro Cerqueira ([PedroCrqs](https://github.com/PedroCrqs)). All Rights Reserved.
+
+This repository is publicly visible solely for portfolio and technical evaluation purposes. No license is granted to copy, modify, redistribute, or use this software without prior written permission. See [LICENSE](LICENSE) for details.

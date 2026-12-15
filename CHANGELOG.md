@@ -20,6 +20,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
     - Quando deixado em branco, o fluxo solicita normalmente `ID do Bairro` e `Endereço`.
     - Caso o `ID do Condomínio` informado não exista, um `LookupError` é disparado imediatamente antes dos demais campos.
 
+#### Alterado
+
+- **Licenciamento (`LICENSE` e `README.md`)**:
+  - Adotada licença proprietária **All Rights Reserved**, restringindo a visibilidade pública a fins de portfólio e avaliação técnica.
+
 ---
 
 ### [2.7.1] — 2026-12-14
@@ -370,6 +375,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     - When provided, `BairroID` is automatically populated, a condo summary is displayed, and only optional `Bloco` and `Apartamento` fields are requested to compose the full address from the condo's base address (falling back to manual address entry if the condo has no base address).
     - When left blank, the flow proceeds normally by prompting for `ID do Bairro` and `Endereço`.
     - When a non-existent condo ID is entered, a `LookupError` is raised immediately before asking for the remaining fields.
+
+#### Changed
+
+- **Licensing (`LICENSE` and `README.md`)**:
+  - Adopted a proprietary **All Rights Reserved** license, restricting public visibility to portfolio and technical evaluation.
 
 ---
 
