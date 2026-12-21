@@ -9,7 +9,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ---
 
-### [Unreleased]
+### [2.8.4] — 2026-12-21
 
 #### Corrigido
 
@@ -409,7 +409,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-### [Unreleased]
+### [2.8.4] — 2026-12-21
 
 #### Fixed
 
