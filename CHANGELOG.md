@@ -9,6 +9,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ---
 
+### [2.8.2] — 2026-12-21
+
+#### Alterado
+
+- **Limites de memória e encerramento gracioso das instâncias `wpp-account*` (`docker-compose.yml`)**:
+  - Definidos `mem_reservation: 768m` (*soft limit*), `mem_limit: 1536m` (`1.5 GiB` como teto de segurança), `shm_size: '512m'` (reduzido de `'2gb'`) e `stop_grace_period: 30s` para `wpp-account1`, `wpp-account2` e `wpp-account3`, evitando consumo descontrolado de RAM/Swap pelos *renderers* do Chromium sem interromper flush de sessão no `SIGTERM`.
+
+---
+
 ### [2.8.1] — 2026-12-15
 
 #### Corrigido
@@ -375,6 +384,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 All notable changes to this project will be documented here.  
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+
+---
+
+### [2.8.2] — 2026-12-21
+
+#### Changed
+
+- **Memory limits & graceful shutdown for `wpp-account*` containers (`docker-compose.yml`)**:
+  - Configured `mem_reservation: 768m` (soft limit), `mem_limit: 1536m` (`1.5 GiB` safety ceiling), `shm_size: '512m'` (down from `'2gb'`), and `stop_grace_period: 30s` on `wpp-account1`, `wpp-account2`, and `wpp-account3` to prevent unbounded Chromium renderer RAM/Swap growth while preserving clean session flushes on `SIGTERM`.
 
 ---
 
