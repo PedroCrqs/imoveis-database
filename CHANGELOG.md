@@ -9,6 +9,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ---
 
+### [2.8.3] — 2026-12-21
+
+#### Adicionado
+
+- **Padronização de runtime local com `uv` e Python 3.13 (`.python-version` e `README.md`)**:
+  - Adicionado `.python-version` fixando `3.13` na raiz do repositório para isolar o `.venv` de atualizações globais do Python no host.
+  - Documentado o fluxo de setup local com `uv venv --python 3.13` e `uv pip install -r requirements.txt` nas seções PT/EN do `README.md`.
+
+---
+
 ### [2.8.2] — 2026-12-21
 
 #### Alterado
@@ -384,6 +394,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 All notable changes to this project will be documented here.  
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+
+---
+
+### [2.8.3] — 2026-12-21
+
+#### Added
+
+- **Local runtime pinning with `uv` and Python 3.13 (`.python-version` and `README.md`)**:
+  - Added `.python-version` pinning `3.13` at the repository root to isolate `.venv` from host Python upgrades.
+  - Documented the local setup workflow using `uv venv --python 3.13` and `uv pip install -r requirements.txt` in both PT/EN sections of `README.md`.
 
 ---
 

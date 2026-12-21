@@ -93,6 +93,20 @@ O banco organiza-se em quatro blocos lógicos:
 
 ---
 
+### Setup Local (Host)
+
+O projeto fixa a versão **Python 3.13** via [`.python-version`](.python-version) para isolar o ambiente local de atualizações do Python do sistema (ex.: `3.14` no Arch Linux) e evitar erros de *externally-managed-environment* (PEP 668):
+
+```bash
+uv venv --python 3.13
+source .venv/bin/activate
+uv pip install -r requirements.txt
+```
+
+> **Nota:** Utilize `uv pip install` dentro do `.venv` criado pelo `uv`, pois o ambiente minimalista não inclui o `pip` padrão por omissão.
+
+---
+
 ### Ambiente de Produção e Operação
 
 Em produção, a base roda em uma VPS Linux (**Debian 13**), projetada com foco em isolamento de rede, resiliência de conexões e baixo overhead:
@@ -231,6 +245,20 @@ The schema spans four logical domains:
 | **Terminal UI** | `rich` | `15.0.0` | Structured TUI panels, tables, detail cards, and live progress indicators. |
 | **Cloud Storage** | `rclone` + Google Drive | FUSE mount + `rclone link` | Photo gallery synchronization and automated partner share URL generation. |
 | **Containerization** | Docker & Docker Compose | `imoveis-net` bridge network | PostgreSQL isolation, persistent `pgdata` volume, and `wpp-scheduler` co-orchestration. |
+
+---
+
+### Local Setup (Host)
+
+The repository pins **Python 3.13** via [`.python-version`](.python-version) to isolate the local environment from host Python upgrades (e.g., `3.14` on Arch Linux) and avoid *externally-managed-environment* (PEP 668) errors:
+
+```bash
+uv venv --python 3.13
+source .venv/bin/activate
+uv pip install -r requirements.txt
+```
+
+> **Note:** Use `uv pip install` inside the `uv`-managed `.venv`, as `uv venv` creates a minimal virtual environment without bundling `pip` by default.
 
 ---
 
