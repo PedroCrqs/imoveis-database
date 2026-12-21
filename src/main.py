@@ -355,17 +355,22 @@ async def handle_add_property() -> None:
             "A pasta local foi preservada e será sincronizada posteriormente."
         )
 
+    await _assign_public_link(imovel_id, folder_name)
+
+
+async def _assign_public_link(property_id: int, folder_name: str) -> None:
+    """Generate and persist the public Google Drive link for a property folder in 'Opções Diretas'."""
     with console.status("[cyan]Gerando link público no Google Drive via rclone...[/]", spinner="dots"):
         public_link = await get_drive_public_link(f"Opções Diretas/{folder_name}")
 
     if public_link:
-        update_field(imovel_id, "LinkPublico", public_link)
+        update_field(property_id, "LinkPublico", public_link)
         ok(f"Link público salvo automaticamente: {public_link}")
     else:
         info("Não foi possível obter o link público automaticamente via rclone.")
         manual_link = prompt("Link público do Google Drive (Enter para pular)")
         if manual_link:
-            update_field(imovel_id, "LinkPublico", manual_link)
+            update_field(property_id, "LinkPublico", manual_link)
             ok("Link público salvo manualmente.")
 
 
@@ -386,30 +391,40 @@ async def handle_update_status() -> None:
     update_status(property_id, status)
 
     drive_path = get_drive_path(property_id)
+    restored_folder_name: str | None = None
 
-    if status != "Disponível" and drive_path and drive_path.exists():
-        local_folder = get_folder_path(property_id)
-        if local_folder:
-            hidden = local_folder / ".drive_folder_name.txt"
-            hidden.write_text(drive_path.name, encoding="utf-8")
-        shutil.rmtree(str(drive_path))
-        ok(f"Pasta do Drive '{drive_path.name}' removida de 'Opções Diretas'.")
+    if status != "Disponível":
+        if drive_path and drive_path.exists():
+            local_folder = get_folder_path(property_id)
+            if local_folder:
+                hidden = local_folder / ".drive_folder_name.txt"
+                hidden.write_text(drive_path.name, encoding="utf-8")
+            shutil.rmtree(str(drive_path))
+            ok(f"Pasta do Drive '{drive_path.name}' removida de 'Opções Diretas'.")
+
+        update_field(property_id, "LinkPublico", "")
+        ok("Link público removido.")
 
     elif status == "Disponível":
         local_folder = get_folder_path(property_id)
         if local_folder:
             hidden = local_folder / ".drive_folder_name.txt"
             if hidden.is_file():
-                folder_name = hidden.read_text(encoding="utf-8").strip()
-                restored = OP_DIR_PATH / folder_name
-                shutil.copytree(
-                    str(local_folder),
-                    str(restored),
-                    ignore=shutil.ignore_patterns(".*"),
-                )
-                ok(f"Pasta do Drive '{folder_name}' restaurada em 'Opções Diretas'.")
+                restored_folder_name = hidden.read_text(encoding="utf-8").strip()
+                restored = OP_DIR_PATH / restored_folder_name
+                if not restored.exists():
+                    shutil.copytree(
+                        str(local_folder),
+                        str(restored),
+                        ignore=shutil.ignore_patterns(".*"),
+                    )
+                    ok(f"Pasta do Drive '{restored_folder_name}' restaurada em 'Opções Diretas'.")
+        if not restored_folder_name and drive_path and drive_path.exists():
+            restored_folder_name = drive_path.name
 
     await run_sync("upload")
+    if restored_folder_name:
+        await _assign_public_link(property_id, restored_folder_name)
     ok(f"Imóvel {property_id} marcado como '{status}'.")
 
 

@@ -9,6 +9,18 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ---
 
+### [Unreleased]
+
+#### Corrigido
+
+- **Ciclo de vida de `LinkPublico` ao atualizar status do imóvel (`src/main.py`)**:
+  - Ao alterar o status para fora de `"Disponível"` (`Vendido`, `Alugado`, `Retirado de Venda`), `handle_update_status` agora limpa a coluna `LinkPublico` (`""`) em conjunto com a remoção da pasta em `"Opções Diretas"`.
+  - Ao restaurar o imóvel para `"Disponível"`, a pasta é recriada em `"Opções Diretas"` e o `LinkPublico` é gerado automaticamente via `rclone link` (com fallback manual) por meio do helper compartilhado `_assign_public_link`, reutilizado também em `handle_add_property`.
+- **Testes automatizados (`tests/test_status_public_link.py`)**:
+  - Adicionada suíte unitária cobrindo limpeza de `LinkPublico` na retirada, regeneração automática na restauração para `"Disponível"` e fallback manual em `_assign_public_link`.
+
+---
+
 ### [2.8.3] — 2026-12-21
 
 #### Adicionado
@@ -394,6 +406,18 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 All notable changes to this project will be documented here.  
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+
+---
+
+### [Unreleased]
+
+#### Fixed
+
+- **`LinkPublico` lifecycle on property status transitions (`src/main.py`)**:
+  - When transitioning a property out of `"Disponível"` (`Vendido`, `Alugado`, `Retirado de Venda`), `handle_update_status` now clears `LinkPublico` (`""`) alongside removing the folder from `"Opções Diretas"`.
+  - When restoring a property to `"Disponível"`, the folder is recreated in `"Opções Diretas"` and `LinkPublico` is automatically regenerated via `rclone link` (with interactive manual fallback) through the shared `_assign_public_link` helper, also reused by `handle_add_property`.
+- **Automated tests (`tests/test_status_public_link.py`)**:
+  - Added unit tests covering `LinkPublico` clearing on withdrawal, automatic regeneration on restoration to `"Disponível"`, and manual fallback in `_assign_public_link`.
 
 ---
 
