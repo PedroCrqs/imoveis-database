@@ -43,7 +43,10 @@ services:
     user: "1000:1000"
     build: ../wpp-scheduler
     command: ["account1"]
-    shm_size: '2gb'
+    shm_size: '512m'
+    mem_reservation: 768m
+    mem_limit: 1536m
+    stop_grace_period: 30s
     restart: unless-stopped
     environment:
       - INSTANCE=account1
@@ -59,7 +62,10 @@ services:
   wpp-account2:
     build: ../wpp-scheduler
     user: "1000:1000"
-    shm_size: '2gb'
+    shm_size: '512m'
+    mem_reservation: 768m
+    mem_limit: 1536m
+    stop_grace_period: 30s
     command: ["account2"]
     restart: unless-stopped
     environment:
@@ -75,7 +81,10 @@ services:
 
   wpp-account3:
     user: "1000:1000"
-    shm_size: '2gb'
+    shm_size: '512m'
+    mem_reservation: 768m
+    mem_limit: 1536m
+    stop_grace_period: 30s
     build: ../wpp-scheduler
     command: ["account3"]
     restart: unless-stopped
